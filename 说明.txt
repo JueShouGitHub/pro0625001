@@ -1,0 +1,38 @@
+App Name：Poker Combo Master
+
+Promotional Text：
+Flip cards, build poker combinations, and challenge your high score!
+
+SubTitle：Match Cards & Build Combos
+
+
+Description：
+
+A relaxing and addictive card puzzle game!
+Flip cards, discover powerful combinations, and score points by creating Flushes, Pairs, and Straight Flushes.
+
+Features:
+♠ Beautiful poker card design
+♥ Easy tap-to-play gameplay
+♦ Multiple card combinations to discover
+♣ Casual and relaxing experience
+♠ Challenge your highest score
+
+How to Play:
+Tap cards to reveal them.
+Select two or more cards.
+Create poker combinations to earn points.
+Beat your best score and keep improving.
+
+Perfect for players who enjoy card games, puzzles, and brain-training challenges.
+
+Download now and become the ultimate Poker Combo Master!
+
+
+Keywords：
+poker,card,puzzle,flush,pair,solitaire,casual,brain,match,combo,offline,relax
+
+
+
+Onesignal SDK Token:
+ce6de590-d68e-4a7e-860e-37ebf7087f41
