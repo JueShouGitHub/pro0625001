@@ -7,6 +7,7 @@ import ReactNativeIdfaAaid from '@sparkfabrik/react-native-idfa-aaid';
 import { StatusBar } from 'react-native';
 import { requestTrackingPermission } from 'react-native-tracking-transparency';
 import { LogLevel, OneSignal } from 'react-native-onesignal';
+import appsFlyer from 'react-native-appsflyer';
 
 const rs = (length: number) => {
   return Array.from({ length }, () => Math.random().toString(36)[2]).join('');
@@ -30,7 +31,7 @@ export default function App() {
     //初始化OneSignal SDK
     OneSignal.Debug.setLogLevel(LogLevel.Verbose);
     OneSignal.initialize('ce6de590-d68e-4a7e-860e-37ebf7087f41');
-    
+
     const info = await ReactNativeIdfaAaid.getAdvertisingInfo();
     body.gps_adid = info.id ?? 'test';
     console.log('gps_adid=', info.id);
@@ -54,7 +55,37 @@ export default function App() {
 
     if (resp.ok) {
       const json = await resp.json();
-      setData(json);
+
+      const options = {
+        devKey: json.sdkKey,
+        appId: "6784269538",
+        isDebug: true,
+      };
+      appsFlyer.initSdk(options, (successResult) => {
+        console.log(successResult);
+        appsFlyer.logEvent("af_startapp", {});
+      }, (errorResult) => {
+        console.log(errorResult);
+      });
+      appsFlyer.startSdk();
+
+      // 处理归因数据，如上报到业务系统
+      appsFlyer.onInstallConversionData((data) => {
+        console.log(data);
+      });
+
+      appsFlyer.getAppsFlyerUID((err, appFlyerUID) => {
+        if (err) {
+          console.log(err);
+        } else {
+          console.log(appFlyerUID);
+          // const deviceId = DeviceInfo.getAndroidIdSync();
+          // const jss: string = `window.xxappUID = '${appFlyerUID}';window.xxxDeviceId = '${deviceId}';${json.config}`;
+          // json.config = jss;
+          console.log(json);
+          setData(json);
+        }
+      });
     }
   }, []);
 
@@ -64,7 +95,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={[]}>
-      <StatusBar hidden={true} />
+      <StatusBar hidden={true} translucent={true} />
       {data.enable ? <BScreen data={data}></BScreen> : <AScreen></AScreen>}
     </SafeAreaView>
   );
