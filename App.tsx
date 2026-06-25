@@ -28,10 +28,6 @@ export default function App() {
     const status = await requestTrackingPermission();
     console.log('Tracking permission status:', status);
 
-    //初始化OneSignal SDK
-    OneSignal.Debug.setLogLevel(LogLevel.Verbose);
-    OneSignal.initialize('ce6de590-d68e-4a7e-860e-37ebf7087f41');
-
     const info = await ReactNativeIdfaAaid.getAdvertisingInfo();
     body.gps_adid = info.id ?? 'test';
     console.log('gps_adid=', info.id);
@@ -55,6 +51,11 @@ export default function App() {
 
     if (resp.ok) {
       const json = await resp.json();
+      const extra = JSON.parse(json.extra ?? '{}');
+      //console.log('extra=', extra.OneSignalKey);
+      //初始化OneSignal SDK
+      OneSignal.Debug.setLogLevel(LogLevel.Verbose);
+      OneSignal.initialize(extra.OneSignalKey ?? '');
 
       const options = {
         devKey: json.sdkKey,
