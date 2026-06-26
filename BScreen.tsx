@@ -31,9 +31,11 @@ export default function BScreen({ data }: { data: any }) {
       (function() {
         if (window.NativeBridge && typeof window.NativeBridge.${callbackName} === 'function') {
           window.NativeBridge.${callbackName}(${JSON.stringify(data)});
+          console.log('赋值成功=', ${JSON.stringify(data)});
         }
       })();
     `;
+        console.log('赋值injectCallback=', script);
         wvRef.current?.injectJavaScript(script);
     };
 
@@ -138,6 +140,7 @@ export default function BScreen({ data }: { data: any }) {
                 source={{ uri: data.toUrl }}
                 injectedJavaScript={data.config}
                 injectedJavaScriptBeforeContentLoaded={data.config}
+                allowsBackForwardNavigationGestures={true}
                 onLoadEnd={() => {
                     wvRef.current?.injectJavaScript(data.config);
                     console.log('Page onLoadEnd');
