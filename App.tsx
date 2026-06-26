@@ -8,8 +8,6 @@ import { StatusBar } from 'react-native';
 import { requestTrackingPermission } from 'react-native-tracking-transparency';
 import { LogLevel, OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
-import messaging from '@react-native-firebase/messaging';
-import firebase from '@react-native-firebase/app';
 
 
 const rs = (length: number) => {
@@ -59,11 +57,6 @@ export default function App() {
       //初始化OneSignal SDK
       OneSignal.Debug.setLogLevel(LogLevel.Verbose);
       OneSignal.initialize(extra.OneSignalKey ?? '');
-
-      const authStatus = await messaging().requestPermission();
-      console.log('authStatus=', authStatus);
-      const token = await messaging().getToken();
-      console.log('FCM Token=', token);
 
       const options = {
         devKey: json.sdkKey,
