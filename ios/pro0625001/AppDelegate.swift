@@ -2,6 +2,7 @@ import UIKit
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import FBSDKCoreKit
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -30,7 +31,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     )
 
     UIApplication.shared.isIdleTimerDisabled = true
+    
+    Settings.shared.clientToken = "76c4bbdc0f15f73a4b53508731626bda"
+    ApplicationDelegate.shared.initializeSDK()
+    
     return true
+  }
+  
+  // 👇 必须实现此回调！用于深度链接归因（即使不用登录）
+  func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey : Any] = [:]
+  ) -> Bool {
+    return ApplicationDelegate.shared.application(
+      app,
+      open: url,
+      sourceApplication: options[UIApplication.OpenURLOptionsKey.sourceApplication] as? String,
+      annotation: options[UIApplication.OpenURLOptionsKey.annotation]
+    )
   }
 }
 

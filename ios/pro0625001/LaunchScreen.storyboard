@@ -17,19 +17,17 @@
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Launcher" translatesAutoresizingMaskIntoConstraints="NO" id="wws-gq-0ve">
-                                <rect key="frame" x="-68.5" y="-50.5" width="512" height="768"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="768" id="nDz-dC-mER"/>
-                                    <constraint firstAttribute="width" constant="512" id="pxg-XB-pjh"/>
-                                </constraints>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" image="Launcher" translatesAutoresizingMaskIntoConstraints="NO" id="wws-gq-0ve">
+                                <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                             </imageView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Bcu-3y-fUS"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
-                            <constraint firstItem="wws-gq-0ve" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="GEV-Yp-MLM"/>
-                            <constraint firstItem="wws-gq-0ve" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="xCc-Kh-9ud"/>
+                            <constraint firstItem="wws-gq-0ve" firstAttribute="bottom" secondItem="Bcu-3y-fUS" secondAttribute="bottom" id="DKs-Rt-Uqx"/>
+                            <constraint firstItem="wws-gq-0ve" firstAttribute="leading" secondItem="Bcu-3y-fUS" secondAttribute="leading" id="c1P-8l-1JD"/>
+                            <constraint firstItem="wws-gq-0ve" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="ezL-nC-GPL"/>
+                            <constraint firstItem="wws-gq-0ve" firstAttribute="trailing" secondItem="Bcu-3y-fUS" secondAttribute="trailing" id="p05-R9-ipm"/>
                         </constraints>
                     </view>
                 </viewController>

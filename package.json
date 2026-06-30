@@ -17,6 +17,7 @@
     "react-native": "0.85.3",
     "react-native-appsflyer": "^6.17.9",
     "react-native-device-info": "^15.0.2",
+    "react-native-fbsdk-next": "^13.4.3",
     "react-native-onesignal": "^5.5.3",
     "react-native-orientation-locker": "^1.7.0",
     "react-native-safe-area-context": "^5.5.2",

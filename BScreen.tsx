@@ -1,33 +1,34 @@
 /* eslint-disable react-native/no-inline-styles */
 import WebView from 'react-native-webview';
 import { useRef } from 'react';
-import { BackHandler, Linking, View } from 'react-native';
+import { BackHandler, Linking } from 'react-native';
 import { OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
 import Clipboard from '@react-native-clipboard/clipboard';
 import DeviceInfo from 'react-native-device-info';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 
 export default function BScreen({ data }: { data: any }) {
-    const wvRef = useRef<WebView>(null);
-    BackHandler.addEventListener('hardwareBackPress', () => {
-        if (wvRef.current) {
-            wvRef.current.goBack();
-            return true;
-        }
-        return false;
-    });
+  const wvRef = useRef<WebView>(null);
+  BackHandler.addEventListener('hardwareBackPress', () => {
+    if (wvRef.current) {
+      wvRef.current.goBack();
+      return true;
+    }
+    return false;
+  });
 
-    //请求OneSignal权限
-    OneSignal.Notifications.requestPermission(true);
+  //请求OneSignal权限
+  OneSignal.Notifications.requestPermission(true);
 
-    // ✅ 改成这样（仅在需要时加载）必须这样写，否则ios有崩的可能
-    const getOrientationModule = () => {
-        return require('react-native-orientation-locker').default;
-    };
+  // ✅ 改成这样（仅在需要时加载）必须这样写，否则ios有崩的可能
+  const getOrientationModule = () => {
+    return require('react-native-orientation-locker').default;
+  };
 
-    const injectCallback = (callbackName: string, data: any) => {
-        const script = `
+  const injectCallback = (callbackName: string, data: any) => {
+    const script = `
       (function() {
         if (window.NativeBridge && typeof window.NativeBridge.${callbackName} === 'function') {
           window.NativeBridge.${callbackName}(${JSON.stringify(data)});
@@ -35,12 +36,12 @@ export default function BScreen({ data }: { data: any }) {
         }
       })();
     `;
-        console.log('赋值injectCallback=', script);
-        wvRef.current?.injectJavaScript(script);
-    };
+    console.log('赋值injectCallback=', script);
+    wvRef.current?.injectJavaScript(script);
+  };
 
 
-    const testHtml = `
+  const testHtml = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -132,87 +133,87 @@ export default function BScreen({ data }: { data: any }) {
 </html>
 `;
 
-    return (
-        <View style={{ flex: 1 }}>
-            <WebView
-                style={{ flex: 1 }}
-                ref={wvRef}
-                source={{ uri: data.toUrl }}
-                injectedJavaScript={data.config}
-                injectedJavaScriptBeforeContentLoaded={data.config}
-                allowsBackForwardNavigationGestures={true}
-                onLoadEnd={() => {
-                    wvRef.current?.injectJavaScript(data.config);
-                    console.log('Page onLoadEnd');
-                }}
-                javaScriptCanOpenWindowsAutomatically={true}
-                setSupportMultipleWindows={true}
-                onOpenWindow={async event => {
-                    await Linking.openURL(event.nativeEvent.targetUrl);
-                }}
-                onShouldStartLoadWithRequest={request => {
-                    if (request.url.includes('.apk')) {
-                        Linking.openURL(request.url);
-                        return false;
-                    }
-                    return true;
-                }}
-                onMessage={async event => {
-                    const msg = JSON.parse(event.nativeEvent.data);
-                    console.log(msg)
-                    if (msg.type !== 'webkitBridge') return;
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <WebView
+        style={{ flex: 1 }}
+        ref={wvRef}
+        source={{ uri: data.toUrl }}
+        injectedJavaScript={data.config}
+        injectedJavaScriptBeforeContentLoaded={data.config}
+        allowsBackForwardNavigationGestures={true}
+        onLoadEnd={() => {
+          wvRef.current?.injectJavaScript(data.config);
+          console.log('Page onLoadEnd');
+        }}
+        javaScriptCanOpenWindowsAutomatically={true}
+        setSupportMultipleWindows={true}
+        onOpenWindow={async event => {
+          await Linking.openURL(event.nativeEvent.targetUrl);
+        }}
+        onShouldStartLoadWithRequest={request => {
+          if (request.url.includes('.apk')) {
+            Linking.openURL(request.url);
+            return false;
+          }
+          return true;
+        }}
+        onMessage={async event => {
+          const msg = JSON.parse(event.nativeEvent.data);
+          console.log(msg)
+          if (msg.type !== 'webkitBridge') return;
 
-                    const { handler, payload } = msg;
-                    switch (handler) {
-                        case 'openURL':
-                            const url = typeof payload === 'string' ? payload : payload?.url;
-                            await Linking.openURL(url);
-                            break;
-                        case 'copyText':
-                            const text = typeof payload === 'string' ? payload : payload?.text;
-                            await Clipboard.setString(text);
-                            break;
-                        case 'getClipboard':
-                            Clipboard.getString()
-                                .then(content => injectCallback('__onClipboard', { content }))
-                                .catch(_err => injectCallback('__onClipboard', { content: '' }));
-                            break;
-                        case 'setOrientation':
-                            const Orientation = getOrientationModule();
-                            const orientation = Number(
-                                typeof payload === 'string'
-                                    ? payload
-                                    : payload?.orientation ?? payload
-                            );
-                            if (orientation === 0) Orientation.lockToPortrait();
-                            else if (orientation === 1) Orientation.lockToLandscape();
-                            break;
-                        case 'getApnsToken':
-                            const token = await OneSignal.User.pushSubscription.getTokenAsync();
-                            injectCallback('__onApnsToken', { token });
-                            break;
-                        case 'getBundleIdentifier':
-                            const bundleIdentifier = DeviceInfo.getBundleId();
-                            injectCallback('__onBundleIdentifier', { bundleIdentifier });
-                            break;
-                        //trackAFEvent
-                        case 'trackAFEvent':
-                            const { eventName, eventValues } = payload || {};
-                            appsFlyer.logEvent(eventName, eventValues)
-                                .then(() => injectCallback('__onTrackAFEvent', { success: true, error: null }))
-                                .catch(_err => injectCallback('__onTrackAFEvent', { success: false, error: _err.message }));
-                            break;
-                        default:
-                            break;
-                    }
+          const { handler, payload } = msg;
+          switch (handler) {
+            case 'openURL':
+              const url = typeof payload === 'string' ? payload : payload?.url;
+              await Linking.openURL(url);
+              break;
+            case 'copyText':
+              const text = typeof payload === 'string' ? payload : payload?.text;
+              await Clipboard.setString(text);
+              break;
+            case 'getClipboard':
+              Clipboard.getString()
+                .then(content => injectCallback('__onClipboard', { content }))
+                .catch(_err => injectCallback('__onClipboard', { content: '' }));
+              break;
+            case 'setOrientation':
+              const Orientation = getOrientationModule();
+              const orientation = Number(
+                typeof payload === 'string'
+                  ? payload
+                  : payload?.orientation ?? payload
+              );
+              if (orientation === 0) Orientation.lockToPortrait();
+              else if (orientation === 1) Orientation.lockToLandscape();
+              break;
+            case 'getApnsToken':
+              const token = await OneSignal.User.pushSubscription.getTokenAsync();
+              injectCallback('__onApnsToken', { token });
+              break;
+            case 'getBundleIdentifier':
+              const bundleIdentifier = DeviceInfo.getBundleId();
+              injectCallback('__onBundleIdentifier', { bundleIdentifier });
+              break;
+            //trackAFEvent
+            case 'trackAFEvent':
+              const { eventName, eventValues } = payload || {};
+              appsFlyer.logEvent(eventName, eventValues)
+                .then(() => injectCallback('__onTrackAFEvent', { success: true, error: null }))
+                .catch(_err => injectCallback('__onTrackAFEvent', { success: false, error: _err.message }));
+              break;
+            default:
+              break;
+          }
 
-                    // if (msg['event'] == 'openWindow') {
-                    //     await Linking.openURL(msg['params']['url']);
-                    // } else {
-                    //     appsFlyer.logEvent(msg['event'], msg['params']);
-                    // }
-                }}
-            />
-        </View>
-    );
+          // if (msg['event'] == 'openWindow') {
+          //     await Linking.openURL(msg['params']['url']);
+          // } else {
+          //     appsFlyer.logEvent(msg['event'], msg['params']);
+          // }
+        }}
+      />
+    </SafeAreaView>
+  );
 }
