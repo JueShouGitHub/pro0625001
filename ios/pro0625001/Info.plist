@@ -71,9 +71,13 @@
 			<dict>
 				<key>CFBundleURLSchemes</key>
 				<array>
-					<string>947865641632130</string> <!-- 替换 YOUR_FB_APP_ID -->
+					<string>fb947865641632130</string> <!-- 替换 YOUR_FB_APP_ID -->
 				</array>
 			</dict>
 		</array>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>This application integrates push services and only accesses your location
+			information when necessary to provide localized content (such as regional event
+			notifications). You can turn this permission off at any time in the system settings.</string>
 	</dict>
 </plist>
