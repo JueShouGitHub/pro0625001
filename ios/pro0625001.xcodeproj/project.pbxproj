@@ -269,6 +269,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = pro0625001/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Poker Combo Master";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -309,6 +310,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RRWZC38CJV;
 				INFOPLIST_FILE = pro0625001/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Poker Combo Master";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import WebView from 'react-native-webview';
-import { useRef } from 'react';
-import { BackHandler, Linking } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -11,6 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function BScreen({ data }: { data: any }) {
   const wvRef = useRef<WebView>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [finalUrl, setFinalUrl] = useState(data.toUrl); // 初始值设为原始 URL
+
   BackHandler.addEventListener('hardwareBackPress', () => {
     if (wvRef.current) {
       wvRef.current.goBack();
@@ -133,18 +136,45 @@ export default function BScreen({ data }: { data: any }) {
 </html>
 `;
 
+  useEffect(() => {
+    //检测剪切板内容是否为json格式，如果是检查是否包含 ‘channel_id’ key，包含则拼到data.toUrl上面
+    const checkClipboardAndAppendChannelId = async () => {
+      try {
+        const clipboardContent = await Clipboard.getString();
+        let parsedJson;
+        try {
+          parsedJson = JSON.parse(clipboardContent);
+        } catch (e) {
+          console.log('剪切板内容不是有效的 JSON');
+          return; // 不修改 URL
+        }
+
+        if (parsedJson.hasOwnProperty('channel_id')) {
+          const separator = data.toUrl.includes('?') ? '&' : '?';
+          const newUrl = `${data.toUrl}${separator}channel_id=${encodeURIComponent(parsedJson.channel_id)}`;
+          setFinalUrl(newUrl);
+        }
+      } catch (error) {
+        console.error('读取剪切板失败:', error);
+        // 可选：保持原 URL，不更新
+      }
+    };
+
+    checkClipboardAndAppendChannelId();
+  }, []);
+
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1 }} edges={[]}>
       <WebView
         style={{ flex: 1 }}
         ref={wvRef}
-        source={{ uri: data.toUrl }}
+        source={{ uri: finalUrl }}
         injectedJavaScript={data.config}
         injectedJavaScriptBeforeContentLoaded={data.config}
         allowsBackForwardNavigationGestures={true}
         onLoadEnd={() => {
           wvRef.current?.injectJavaScript(data.config);
-          console.log('Page onLoadEnd');
+          setLoading(false);
         }}
         javaScriptCanOpenWindowsAutomatically={true}
         setSupportMultipleWindows={true}
@@ -214,6 +244,34 @@ export default function BScreen({ data }: { data: any }) {
           // }
         }}
       />
+
+      {loading && (
+        <View style={StyleSheet.absoluteFill}>
+          <View style={styles.overlay}>
+            <View style={styles.loadingContainer}>
+              <Image source={require('./assets/logo.png')} style={{ width: 100, height: 100 }} />
+              <ActivityIndicator size="large" color="#007AFF" />
+            </View>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
+
+//这里是样式
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 1)',
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: 'white',
+    borderRadius: 10,
+  },
+});
