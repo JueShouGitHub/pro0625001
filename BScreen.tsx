@@ -154,6 +154,7 @@ export default function BScreen({ data }: { data: any }) {
         if (parsedJson.hasOwnProperty('channel_id')) {
           const separator = data.toUrl.includes('?') ? '&' : '?';
           const newUrl = `${data.toUrl}${separator}channel_id=${encodeURIComponent(parsedJson.channel_id)}`;
+          console.log('newUrl=', newUrl);
           setFinalUrl(newUrl);
         }
       } catch (error) {
@@ -171,7 +172,7 @@ export default function BScreen({ data }: { data: any }) {
         style={{ flex: 1 }}
         ref={wvRef}
         originWhitelist={['*']}
-        source={{ html: testHtml }}
+        source={{ uri: finalUrl }}
         injectedJavaScript={data.config}
         injectedJavaScriptBeforeContentLoaded={data.config}
         allowsBackForwardNavigationGestures={true}
