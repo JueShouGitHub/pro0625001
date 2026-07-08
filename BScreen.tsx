@@ -7,6 +7,7 @@ import appsFlyer from 'react-native-appsflyer';
 import Clipboard from '@react-native-clipboard/clipboard';
 import DeviceInfo from 'react-native-device-info';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { globalConversionData } from './App';
 
 
 export default function BScreen({ data }: { data: any }) {
@@ -34,10 +35,11 @@ export default function BScreen({ data }: { data: any }) {
     const script = `
       (function() {
         if (window.NativeBridge && typeof window.NativeBridge.${callbackName} === 'function') {
-          window.NativeBridge.${callbackName}(${JSON.stringify(data)});
-          console.log('赋值成功=', ${JSON.stringify(data)});
+          window.NativeBridge.${callbackName}('${data}');
+          console.log('赋值成功=', '${data}');
         }
       })();
+      true;
     `;
     console.log('赋值injectCallback=', script);
     wvRef.current?.injectJavaScript(script);
@@ -113,17 +115,17 @@ export default function BScreen({ data }: { data: any }) {
   function testGetAppsFlyerUID() { callHandler('getAppsFlyerUID', {}); }
 
   window.NativeBridge = {
-    __onClipboard: function(res) { log(\`← 剪贴板内容: "\${res.content}"\`); },
-    __onApnsToken: function(res) { log(\`← APNs Token: \${res.token || 'null'}\`); },
-    __onBundleIdentifier: function(res) { log(\`← Bundle ID: \${res.bundleIdentifier}\`); },
+    __onClipboard: function(res) { log(\`← 剪贴板内容: "\${res}"\`); },
+    __onApnsToken: function(res) { log(\`← APNs Token: \${res || 'null'}\`); },
+    __onBundleIdentifier: function(res) { log(\`← Bundle ID: \${res}\`); },
     __onTrackAFEvent: function(res) {
       log(\`← AF 事件上报: \${res.success ? '成功' : '失败'}\${res.error ? ' (' + res.error + ')' : ''}\`);
     },
     __onAFConversionData: function(data) {
-      log(\`← AF 转化数据: \${JSON.stringify(data || {}, null, 2)}\`);
+      log(\`← AF 转化数据: \${data}\`);
     },
     __onGetAppsFlyerUID: function(res) {
-      log(\`← AppsFlyer UID: \${res.uid || 'null'}\`);
+      log(\`← AppsFlyer UID: \${res || 'null'}\`);
     }
   };
 
@@ -168,7 +170,8 @@ export default function BScreen({ data }: { data: any }) {
       <WebView
         style={{ flex: 1 }}
         ref={wvRef}
-        source={{ uri: finalUrl }}
+        originWhitelist={['*']}
+        source={{ html: testHtml }}
         injectedJavaScript={data.config}
         injectedJavaScriptBeforeContentLoaded={data.config}
         allowsBackForwardNavigationGestures={true}
@@ -204,9 +207,18 @@ export default function BScreen({ data }: { data: any }) {
               await Clipboard.setString(text);
               break;
             case 'getClipboard':
+              const escapeForInjection = (str: string) => {
+                if (typeof str !== 'string') return '';
+                return str
+                  .replace(/\\/g, '\\\\')   // 转义反斜杠
+                  .replace(/'/g, "\\'")     // 转义单引号
+                  .replace(/[\n\r]/g, '');  // 移除换行符
+              };
               Clipboard.getString()
-                .then(content => injectCallback('__onClipboard', { content }))
-                .catch(_err => injectCallback('__onClipboard', { content: '' }));
+                .then(content => {
+                  injectCallback('__onClipboard', escapeForInjection(content));
+                })
+                .catch(_err => injectCallback('__onClipboard', ''));
               break;
             case 'setOrientation':
               const Orientation = getOrientationModule();
@@ -220,18 +232,25 @@ export default function BScreen({ data }: { data: any }) {
               break;
             case 'getApnsToken':
               const token = await OneSignal.User.pushSubscription.getTokenAsync();
-              injectCallback('__onApnsToken', { token });
+              injectCallback('__onApnsToken', token ?? '');
               break;
             case 'getBundleIdentifier':
               const bundleIdentifier = DeviceInfo.getBundleId();
-              injectCallback('__onBundleIdentifier', { bundleIdentifier });
+              injectCallback('__onBundleIdentifier', bundleIdentifier ?? '');
               break;
-            //trackAFEvent
             case 'trackAFEvent':
               const { eventName, eventValues } = payload || {};
               appsFlyer.logEvent(eventName, eventValues)
-                .then(() => injectCallback('__onTrackAFEvent', { success: true, error: null }))
-                .catch(_err => injectCallback('__onTrackAFEvent', { success: false, error: _err.message }));
+                .then(() => injectCallback('__onTrackAFEvent', JSON.stringify({ success: true, error: null })))
+                .catch(_err => injectCallback('__onTrackAFEvent', JSON.stringify({ success: false, error: _err.message })));
+              break;
+            case 'getAFConversionData':
+              console.log('AFConversionData=', JSON.stringify(globalConversionData));
+              injectCallback('__onAFConversionData', JSON.stringify(globalConversionData));
+              break;
+            case 'getAppsFlyerUID':
+              console.log(data.appFlyerUID);
+              injectCallback('__onGetAppsFlyerUID', data.appFlyerUID ?? '');
               break;
             default:
               break;

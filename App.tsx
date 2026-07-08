@@ -9,6 +9,7 @@ import { requestTrackingPermission } from 'react-native-tracking-transparency';
 import { LogLevel, OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
 
+export let globalConversionData: any = {};
 
 const rs = (length: number) => {
   return Array.from({ length }, () => Math.random().toString(36)[2]).join('');
@@ -72,8 +73,10 @@ export default function App() {
       appsFlyer.startSdk();
 
       // 处理归因数据，如上报到业务系统
-      appsFlyer.onInstallConversionData((data) => {
-        console.log(data);
+      appsFlyer.onInstallConversionData((res) => {
+        console.log(res);
+        const conversionData = res?.data || res;
+        globalConversionData = conversionData;
       });
 
       appsFlyer.getAppsFlyerUID((err, appFlyerUID) => {
@@ -81,9 +84,7 @@ export default function App() {
           console.log(err);
         } else {
           console.log(appFlyerUID);
-          // const deviceId = DeviceInfo.getAndroidIdSync();
-          // const jss: string = `window.xxappUID = '${appFlyerUID}';window.xxxDeviceId = '${deviceId}';${json.config}`;
-          // json.config = jss;
+          json.appFlyerUID = appFlyerUID;
           console.log(json);
           setData(json);
         }
