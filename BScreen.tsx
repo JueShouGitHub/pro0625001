@@ -8,6 +8,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import DeviceInfo from 'react-native-device-info';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { globalConversionData } from './App';
+import { LandscapeDirection, lockToLandscape, lockToPortrait } from 'react-native-orientation-turbo';
 
 
 export default function BScreen({ data }: { data: any }) {
@@ -25,11 +26,6 @@ export default function BScreen({ data }: { data: any }) {
 
   //请求OneSignal权限
   OneSignal.Notifications.requestPermission(true);
-
-  // ✅ 改成这样（仅在需要时加载）必须这样写，否则ios有崩的可能
-  const getOrientationModule = () => {
-    return require('react-native-orientation-locker').default;
-  };
 
   const injectCallback = (callbackName: string, data: any) => {
     const script = `
@@ -222,14 +218,14 @@ export default function BScreen({ data }: { data: any }) {
                 .catch(_err => injectCallback('__onClipboard', ''));
               break;
             case 'setOrientation':
-              const Orientation = getOrientationModule();
-              const orientation = Number(
-                typeof payload === 'string'
-                  ? payload
-                  : payload?.orientation ?? payload
-              );
-              if (orientation === 0) Orientation.lockToPortrait();
-              else if (orientation === 1) Orientation.lockToLandscape();
+              // const Orientation = getOrientationModule();
+              // const orientation = Number(
+              //   typeof payload === 'string'
+              //     ? payload
+              //     : payload?.orientation ?? payload
+              // );
+              if (payload === 0) lockToLandscape(LandscapeDirection.LEFT);
+              else if (payload === 1) lockToPortrait();;
               break;
             case 'getApnsToken':
               const token = await OneSignal.User.pushSubscription.getTokenAsync();
