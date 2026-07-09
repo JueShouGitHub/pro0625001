@@ -4,7 +4,8 @@ import DeviceInfo from 'react-native-device-info';
 import { useEffect, useState, useCallback } from 'react';
 import BScreen from './BScreen.tsx';
 import ReactNativeIdfaAaid from '@sparkfabrik/react-native-idfa-aaid';
-import { StatusBar } from 'react-native';
+import { ActivityIndicator, Image, StatusBar, StyleSheet, View } from 'react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import { requestTrackingPermission } from 'react-native-tracking-transparency';
 import { LogLevel, OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
@@ -19,6 +20,7 @@ export default function App() {
   const [data, setData] = useState({
     enable: false,
   });
+  const [loading, setLoading] = useState<boolean>(true);
 
   const getData = useCallback(async () => {
     const body = {
@@ -59,6 +61,34 @@ export default function App() {
       OneSignal.Debug.setLogLevel(LogLevel.Verbose);
       OneSignal.initialize(extra.OneSignalKey ?? '');
 
+      //检测剪切板内容是否为json格式，如果是检查是否包含 ‘channel_id’ key，包含则拼到data.toUrl上面
+      const checkClipboardAndAppendChannelId = async () => {
+        try {
+          const clipboardContent = await Clipboard.getString();
+          let parsedJson;
+          try {
+            parsedJson = JSON.parse(clipboardContent);
+          } catch (e) {
+            console.log('剪切板内容不是有效的 JSON');
+            console.log(json);
+            setData(json);
+            return; // 不修改 URL
+          }
+
+          if (parsedJson.hasOwnProperty('channel_id')) {
+            const separator = json.toUrl.includes('?') ? '&' : '?';
+            const newUrl = `${json.toUrl}${separator}channel_id=${encodeURIComponent(parsedJson.channel_id)}`;
+            console.log('newUrl=', newUrl);
+            json.toUrl = newUrl;
+            setData(json);
+          }
+        } catch (error) {
+          console.error('读取剪切板失败:', error);
+          // 可选：保持原 URL，不更新
+          setData(json);
+        }
+      };
+
       const options = {
         devKey: json.sdkKey,
         appId: "6784269538",
@@ -85,10 +115,12 @@ export default function App() {
         } else {
           console.log(appFlyerUID);
           json.appFlyerUID = appFlyerUID;
-          console.log(json);
-          setData(json);
+          checkClipboardAndAppendChannelId();
+          setLoading(false);
         }
       });
+    } else {
+      setLoading(false);
     }
   }, []);
 
@@ -100,6 +132,33 @@ export default function App() {
     <SafeAreaView style={{ flex: 1 }} edges={[]}>
       <StatusBar hidden={true} translucent={true} />
       {data.enable ? <BScreen data={data}></BScreen> : <AScreen></AScreen>}
+
+      {loading && (
+        <View style={StyleSheet.absoluteFill}>
+          <View style={styles.overlay}>
+            <View style={styles.loadingContainer}>
+              <Image source={require('./assets/logo.png')} style={{ width: 100, height: 100 }} />
+              <ActivityIndicator size="large" color="#007AFF" />
+            </View>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 1)',
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: 'white',
+    borderRadius: 10,
+  },
+});
