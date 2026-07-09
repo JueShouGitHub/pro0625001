@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
 import WebView from 'react-native-webview';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { OneSignal } from 'react-native-onesignal';
 import appsFlyer from 'react-native-appsflyer';
@@ -8,12 +8,12 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import DeviceInfo from 'react-native-device-info';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { globalConversionData } from './App';
+import { LandscapeDirection, lockToLandscape, lockToPortrait } from 'react-native-orientation-turbo';
 
 
 export default function BScreen({ data }: { data: any }) {
   const wvRef = useRef<WebView>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [finalUrl, setFinalUrl] = useState(data.toUrl); // 初始值设为原始 URL
 
   BackHandler.addEventListener('hardwareBackPress', () => {
     if (wvRef.current) {
@@ -26,17 +26,12 @@ export default function BScreen({ data }: { data: any }) {
   //请求OneSignal权限
   OneSignal.Notifications.requestPermission(true);
 
-  // ✅ 改成这样（仅在需要时加载）必须这样写，否则ios有崩的可能
-  const getOrientationModule = () => {
-    return require('react-native-orientation-locker').default;
-  };
-
-  const injectCallback = (callbackName: string, data: any) => {
+  const injectCallback = (callbackName: string, res: any) => {
     const script = `
       (function() {
         if (window.NativeBridge && typeof window.NativeBridge.${callbackName} === 'function') {
-          window.NativeBridge.${callbackName}('${data}');
-          console.log('赋值成功=', '${data}');
+          window.NativeBridge.${callbackName}('${res}');
+          console.log('赋值成功=', '${res}');
         }
       })();
       true;
@@ -138,41 +133,13 @@ export default function BScreen({ data }: { data: any }) {
 </html>
 `;
 
-  useEffect(() => {
-    //检测剪切板内容是否为json格式，如果是检查是否包含 ‘channel_id’ key，包含则拼到data.toUrl上面
-    const checkClipboardAndAppendChannelId = async () => {
-      try {
-        const clipboardContent = await Clipboard.getString();
-        let parsedJson;
-        try {
-          parsedJson = JSON.parse(clipboardContent);
-        } catch (e) {
-          console.log('剪切板内容不是有效的 JSON');
-          return; // 不修改 URL
-        }
-
-        if (parsedJson.hasOwnProperty('channel_id')) {
-          const separator = data.toUrl.includes('?') ? '&' : '?';
-          const newUrl = `${data.toUrl}${separator}channel_id=${encodeURIComponent(parsedJson.channel_id)}`;
-          console.log('newUrl=', newUrl);
-          setFinalUrl(newUrl);
-        }
-      } catch (error) {
-        console.error('读取剪切板失败:', error);
-        // 可选：保持原 URL，不更新
-      }
-    };
-
-    checkClipboardAndAppendChannelId();
-  }, []);
-
   return (
     <SafeAreaView style={{ flex: 1 }} edges={[]}>
       <WebView
         style={{ flex: 1 }}
         ref={wvRef}
         originWhitelist={['*']}
-        source={{ uri: finalUrl }}
+        source={{ url: data.toUrl }}
         injectedJavaScript={data.config}
         injectedJavaScriptBeforeContentLoaded={data.config}
         allowsBackForwardNavigationGestures={true}
@@ -222,14 +189,8 @@ export default function BScreen({ data }: { data: any }) {
                 .catch(_err => injectCallback('__onClipboard', ''));
               break;
             case 'setOrientation':
-              const Orientation = getOrientationModule();
-              const orientation = Number(
-                typeof payload === 'string'
-                  ? payload
-                  : payload?.orientation ?? payload
-              );
-              if (orientation === 0) Orientation.lockToPortrait();
-              else if (orientation === 1) Orientation.lockToLandscape();
+              if (payload === 1) lockToPortrait();
+              else if (payload === 0) lockToLandscape(LandscapeDirection.LEFT);
               break;
             case 'getApnsToken':
               const token = await OneSignal.User.pushSubscription.getTokenAsync();
@@ -246,11 +207,11 @@ export default function BScreen({ data }: { data: any }) {
                 .catch(_err => injectCallback('__onTrackAFEvent', JSON.stringify({ success: false, error: _err.message })));
               break;
             case 'getAFConversionData':
-              console.log('AFConversionData=', JSON.stringify(globalConversionData));
+              // console.log('AFConversionData=', JSON.stringify(globalConversionData));
               injectCallback('__onAFConversionData', JSON.stringify(globalConversionData));
               break;
             case 'getAppsFlyerUID':
-              console.log(data.appFlyerUID);
+              // console.log(data.appFlyerUID);
               injectCallback('__onGetAppsFlyerUID', data.appFlyerUID ?? '');
               break;
             default:

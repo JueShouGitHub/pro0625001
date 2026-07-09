@@ -3,6 +3,7 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import FBSDKCoreKit
+import OrientationTurbo
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -50,6 +51,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       sourceApplication: options[UIApplication.OpenURLOptionsKey.sourceApplication] as? String,
       annotation: options[UIApplication.OpenURLOptionsKey.annotation]
     )
+  }
+  
+  func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+    return OrientationTurbo.shared.getSupportedInterfaceOrientations()
   }
 }
 
